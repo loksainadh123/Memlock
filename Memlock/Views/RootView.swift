@@ -5,20 +5,31 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppLock.self) private var appLock
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(Prefs.hasCompletedOnboarding) private var onboarded = false
 
     var body: some View {
         Group {
             if appLock.isLocked {
                 // Removing MainView also turns the camera off and closes any open sheet.
                 LockScreenView()
+            } else if !onboarded {
+                OnboardingView()
+                    .transition(.opacity)
             } else {
                 MainView()
+                    .transition(.opacity)
             }
         }
         // Hide photos in the app switcher when the lock is on.
         .overlay {
             if appLock.isEnabled && !appLock.isLocked && scenePhase != .active {
                 LockScreenView(showsUnlockButton: false)
+            }
+        }
+        // memlock://camera, from the widgets.
+        .onOpenURL { url in
+            if url.scheme == "memlock", url.host() == "camera" {
+                AppRouter.shared.openCameraRequested = true
             }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in

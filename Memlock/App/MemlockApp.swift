@@ -7,6 +7,7 @@ struct MemlockApp: App {
     @State private var appLock = AppLock()
     @State private var camera = CameraModel()
     @State private var location = LocationService()
+    @State private var baby = BabyProfile()
 
     init() {
         Prefs.registerDefaults()
@@ -19,6 +20,7 @@ struct MemlockApp: App {
                 .environment(AppRouter.shared)
                 .environment(camera)
                 .environment(location)
+                .environment(baby)
                 .tint(Theme.accent)
         }
         // Creates the on-device database. For iCloud in v2 this becomes a

@@ -23,6 +23,7 @@ struct ProfileScreen: View {
             Section {
                 VStack(alignment: .leading, spacing: 16) {
                     ScreenHeader(title: "Profile", subtitle: sinceText)
+                    BabyCard()
                     StatsRow(stats: MemoryStats(memories: memories))
                 }
                 .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))

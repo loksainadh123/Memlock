@@ -18,7 +18,8 @@ struct PhotoDraft: Identifiable {
 struct ReviewView: View {
     static let maxCaptionLength = 280
 
-    var onSaved: () -> Void = {}
+    /// Called with the saved photo (stamped, if the stamp is on).
+    var onSaved: (UIImage) -> Void = { _ in }
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -34,7 +35,7 @@ struct ReviewView: View {
     @State private var stampedPreview: UIImage?
     @FocusState private var captionFocused: Bool
 
-    init(draft: PhotoDraft, onSaved: @escaping () -> Void = {}) {
+    init(draft: PhotoDraft, onSaved: @escaping (UIImage) -> Void = { _ in }) {
         _draft = State(initialValue: draft)
         self.onSaved = onSaved
     }
@@ -199,7 +200,7 @@ struct ReviewView: View {
             ReminderScheduler.didCaptureToday()
         }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-        onSaved()
+        onSaved(stampedPreview ?? draft.image)
         dismiss()
     }
 }

@@ -6,8 +6,37 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		4D0C0A0000000000000000CA /* MemlockWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4D0C0A0000000000000000C1 /* MemlockWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4D0C0A0000000000000000CC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4D0C0A0000000000000000AA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4D0C0A0000000000000000C6;
+			remoteInfo = MemlockWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		4D0C0A0000000000000000CB /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				4D0C0A0000000000000000CA /* MemlockWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		4D0C0A0000000000000000A1 /* Memlock.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Memlock.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D0C0A0000000000000000C1 /* MemlockWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MemlockWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +45,27 @@
 			path = Memlock;
 			sourceTree = "<group>";
 		};
+		4D0C0A0000000000000000B1 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		4D0C0A0000000000000000C2 /* MemlockWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MemlockWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		4D0C0A0000000000000000A3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D0C0A0000000000000000C4 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +79,8 @@
 			isa = PBXGroup;
 			children = (
 				4D0C0A0000000000000000A2 /* Memlock */,
+				4D0C0A0000000000000000B1 /* Shared */,
+				4D0C0A0000000000000000C2 /* MemlockWidgets */,
 				4D0C0A0000000000000000A5 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +89,7 @@
 			isa = PBXGroup;
 			children = (
 				4D0C0A0000000000000000A1 /* Memlock.app */,
+				4D0C0A0000000000000000C1 /* MemlockWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -55,13 +104,16 @@
 				4D0C0A0000000000000000A8 /* Sources */,
 				4D0C0A0000000000000000A3 /* Frameworks */,
 				4D0C0A0000000000000000A9 /* Resources */,
+				4D0C0A0000000000000000CB /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				4D0C0A0000000000000000CD /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				4D0C0A0000000000000000A2 /* Memlock */,
+				4D0C0A0000000000000000B1 /* Shared */,
 			);
 			name = Memlock;
 			packageProductDependencies = (
@@ -69,6 +121,29 @@
 			productName = Memlock;
 			productReference = 4D0C0A0000000000000000A1 /* Memlock.app */;
 			productType = "com.apple.product-type.application";
+		};
+		4D0C0A0000000000000000C6 /* MemlockWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D0C0A0000000000000000C7 /* Build configuration list for PBXNativeTarget "MemlockWidgets" */;
+			buildPhases = (
+				4D0C0A0000000000000000C3 /* Sources */,
+				4D0C0A0000000000000000C4 /* Frameworks */,
+				4D0C0A0000000000000000C5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4D0C0A0000000000000000B1 /* Shared */,
+				4D0C0A0000000000000000C2 /* MemlockWidgets */,
+			);
+			name = MemlockWidgets;
+			packageProductDependencies = (
+			);
+			productName = MemlockWidgets;
+			productReference = 4D0C0A0000000000000000C1 /* MemlockWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -81,6 +156,9 @@
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					4D0C0A0000000000000000A6 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					4D0C0A0000000000000000C6 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -100,12 +178,20 @@
 			projectRoot = "";
 			targets = (
 				4D0C0A0000000000000000A6 /* Memlock */,
+				4D0C0A0000000000000000C6 /* MemlockWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		4D0C0A0000000000000000A9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D0C0A0000000000000000C5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +208,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4D0C0A0000000000000000C3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4D0C0A0000000000000000CD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4D0C0A0000000000000000C6 /* MemlockWidgets */;
+			targetProxy = 4D0C0A0000000000000000CC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		4D0C0A0000000000000000AC /* Debug */ = {
@@ -193,19 +294,21 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Memlock.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 22H6NLK5K8;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Memlock-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Memlock;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Memlock uses the camera so you can take your daily memory photo. Photos stay on this device.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Memlock uses Face ID to keep your memories private.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Memlock adds the city you're in to the date stamp on your photos. Only the city name is saved, never your exact location.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Memlock saves time-lapse videos you make to your photo library, only when you choose Save Video.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -228,19 +331,21 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Memlock.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 22H6NLK5K8;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Memlock-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Memlock;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Memlock uses the camera so you can take your daily memory photo. Photos stay on this device.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Memlock uses Face ID to keep your memories private.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Memlock adds the city you're in to the date stamp on your photos. Only the city name is saved, never your exact location.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Memlock saves time-lapse videos you make to your photo library, only when you choose Save Video.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -251,6 +356,66 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		4D0C0A0000000000000000C8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/MemlockWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 22H6NLK5K8;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/MemlockWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Memlock;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.memlock.app.dev22h6.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG WIDGET_EXTENSION $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		4D0C0A0000000000000000C9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/MemlockWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 22H6NLK5K8;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/MemlockWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Memlock;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.memlock.app.dev22h6.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "WIDGET_EXTENSION $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
@@ -275,6 +440,15 @@
 			buildConfigurations = (
 				4D0C0A0000000000000000AC /* Debug */,
 				4D0C0A0000000000000000AD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D0C0A0000000000000000C7 /* Build configuration list for PBXNativeTarget "MemlockWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D0C0A0000000000000000C8 /* Debug */,
+				4D0C0A0000000000000000C9 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
