@@ -6,6 +6,8 @@ struct MemoriesActions {
     /// Zoom in to a day, week or month.
     var zoomIn: (_ level: ZoomLevel, _ period: DateInterval) -> Void
     var delete: (Memory) -> Void
+    /// Copy a photo into the iPhone's Photos app.
+    var saveToPhotos: (Memory) -> Void
     /// Play a month as a time-lapse video.
     var timelapse: (MemoryGroup) -> Void
     /// Lets a tapped photo zoom open into the full-screen viewer (and back).
@@ -79,6 +81,8 @@ struct DayGroupView: View {
                 }
                 .buttonStyle(PressableStyle(scale: 0.98))
                 .contextMenu {
+                    Button("Save to Camera Roll", systemImage: "arrow.down.to.line") { actions.saveToPhotos(memory) }
+                    Divider()
                     Button("Delete", systemImage: "trash", role: .destructive) { actions.delete(memory) }
                 } preview: {
                     MemoryPhoto(memory: memory, maxPixel: 1400, contentMode: .fit)

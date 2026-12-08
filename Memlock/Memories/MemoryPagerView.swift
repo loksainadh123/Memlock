@@ -122,6 +122,8 @@ private struct MemoryPage: View {
                     }
                     .padding(.horizontal, 4)
 
+                    SaveToCameraRollButton(memory: memory)
+
                     Button(action: onEditCaption) {
                         HStack(alignment: .firstTextBaseline) {
                             Text(memory.caption.isEmpty ? "Add a caption" : memory.caption)
@@ -139,6 +141,60 @@ private struct MemoryPage: View {
                 .padding(20)
             }
             .scrollDisabled(isZoomed)
+        }
+    }
+}
+
+/// "Save to Camera Roll": copies the photo (with its date stamp) into Photos.
+private struct SaveToCameraRollButton: View {
+    let memory: Memory
+
+    private enum Phase { case idle, saving, saved }
+    @State private var phase = Phase.idle
+    @State private var showDenied = false
+    @State private var showFailed = false
+
+    var body: some View {
+        Button(action: save) {
+            HStack(spacing: 8) {
+                switch phase {
+                case .idle:
+                    Image(systemName: "arrow.down.to.line")
+                    Text("Save to Camera Roll")
+                case .saving:
+                    ProgressView().tint(Theme.accent)
+                    Text("Saving…")
+                case .saved:
+                    Image(systemName: "checkmark.circle.fill")
+                    Text("Saved to Photos")
+                }
+            }
+            .contentTransition(.opacity)
+        }
+        .buttonStyle(SecondaryButtonStyle())
+        .disabled(phase != .idle || memory.imageData == nil)
+        .sensoryFeedback(.success, trigger: phase) { _, new in new == .saved }
+        .photoSaveAlerts(denied: $showDenied, failed: $showFailed)
+    }
+
+    private func save() {
+        guard let data = memory.imageData else { return }
+        let date = memory.createdAt
+        withAnimation(.smooth) { phase = .saving }
+        Task {
+            let outcome = await PhotoLibrarySaver.save(jpeg: data, takenAt: date)
+            switch outcome {
+            case .saved:
+                withAnimation(.smooth) { phase = .saved }
+                try? await Task.sleep(for: .seconds(2.5))
+                withAnimation(.smooth) { phase = .idle }
+            case .denied:
+                phase = .idle
+                showDenied = true
+            case .failed:
+                phase = .idle
+                showFailed = true
+            }
         }
     }
 }

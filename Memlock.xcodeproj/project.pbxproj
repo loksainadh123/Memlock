@@ -306,7 +306,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Memlock uses the camera so you can take your daily memory photo. Photos stay on this device.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Memlock uses Face ID to keep your memories private.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Memlock adds the city you're in to the date stamp on your photos. Only the city name is saved, never your exact location.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Memlock saves time-lapse videos you make to your photo library, only when you choose Save Video.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Memlock adds photos and time-lapse videos to your photo library only when you tap Save to Camera Roll or Save Video. It never reads your library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -343,7 +343,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Memlock uses the camera so you can take your daily memory photo. Photos stay on this device.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Memlock uses Face ID to keep your memories private.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Memlock adds the city you're in to the date stamp on your photos. Only the city name is saved, never your exact location.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Memlock saves time-lapse videos you make to your photo library, only when you choose Save Video.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Memlock adds photos and time-lapse videos to your photo library only when you tap Save to Camera Roll or Save Video. It never reads your library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;

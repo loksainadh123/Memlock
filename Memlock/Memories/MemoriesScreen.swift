@@ -20,6 +20,9 @@ struct MemoriesScreen: View {
     @State private var isImporting = false
     @State private var pendingDelete: Memory?
     @State private var timelapse: TimelapseRequest?
+    @State private var showSavedToPhotos = false
+    @State private var photosDenied = false
+    @State private var photosFailed = false
     @AppStorage(Prefs.dismissedRecap) private var dismissedRecap = ""
     @Namespace private var zoomNamespace
 
@@ -71,6 +74,26 @@ struct MemoriesScreen: View {
         } message: { _ in
             Text("This photo will be removed from Memlock. This can't be undone.")
         }
+        .overlay(alignment: .bottom) {
+            if showSavedToPhotos {
+                Label("Saved to Photos", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.onAccent)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Theme.accent, in: Capsule())
+                    .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+                    .padding(.bottom, 16)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .task(id: showSavedToPhotos) {
+            guard showSavedToPhotos else { return }
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation(.easeOut) { showSavedToPhotos = false }
+        }
+        .sensoryFeedback(.success, trigger: showSavedToPhotos) { _, new in new }
+        .photoSaveAlerts(denied: $photosDenied, failed: $photosFailed)
         .sensoryFeedback(.selection, trigger: levelRaw)
     }
 
@@ -102,6 +125,7 @@ struct MemoriesScreen: View {
         let actions = MemoriesActions(
             zoomIn: { newLevel, period in change(to: newLevel, focus: period) },
             delete: { pendingDelete = $0 },
+            saveToPhotos: { saveToPhotos($0) },
             timelapse: { group in
                 let month = MonthRecap(interval: group.interval, memories: group.memories)
                 timelapse = TimelapseRequest(title: month.title, interval: group.interval,
@@ -167,6 +191,19 @@ struct MemoriesScreen: View {
         case .week: WeekGroupView(group: group, actions: actions)
         case .month: MonthGroupView(group: group, actions: actions)
         case .year: YearGroupView(group: group, actions: actions)
+        }
+    }
+
+    /// Long-press → Save to Camera Roll.
+    private func saveToPhotos(_ memory: Memory) {
+        guard let data = memory.imageData else { return }
+        let date = memory.createdAt
+        Task {
+            switch await PhotoLibrarySaver.save(jpeg: data, takenAt: date) {
+            case .saved: withAnimation(.spring) { showSavedToPhotos = true }
+            case .denied: photosDenied = true
+            case .failed: photosFailed = true
+            }
         }
     }
 
