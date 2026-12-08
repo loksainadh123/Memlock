@@ -9,10 +9,10 @@ struct RootView: View {
     var body: some View {
         Group {
             if appLock.isLocked {
-                // Removing MemoriesView also closes any open camera or sheet.
+                // Removing MainView also turns the camera off and closes any open sheet.
                 LockScreenView()
             } else {
-                MemoriesView()
+                MainView()
             }
         }
         // Hide photos in the app switcher when the lock is on.
@@ -40,20 +40,30 @@ struct LockScreenView: View {
     @Environment(AppLock.self) private var appLock
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 22) {
+            Spacer()
             Image(systemName: "lock.fill")
-                .font(.system(size: 48))
-                .foregroundStyle(.tint)
-            Text("Memlock")
-                .font(.title.bold())
+                .font(.system(size: 34, weight: .medium))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 92, height: 92)
+                .background(Theme.panel.opacity(0.6), in: Circle())
+            VStack(spacing: 6) {
+                Wordmark(size: .largeTitle)
+                Text("Your memories are locked")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
+            }
+            Spacer()
             if showsUnlockButton {
                 Button("Unlock with \(appLock.methodName)") {
                     Task { await appLock.unlock() }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(PrimaryButtonStyle())
+                .padding(.horizontal, 32)
+                .padding(.bottom, 24)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemBackground))
+        .background(Theme.background.ignoresSafeArea())
     }
 }

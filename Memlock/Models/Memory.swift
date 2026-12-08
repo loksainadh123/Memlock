@@ -14,6 +14,10 @@ final class Memory {
     /// Optional short caption. An empty string means "no caption".
     var caption: String = ""
 
+    /// City where the photo was taken, e.g. "Boston, MA". Empty if unknown
+    /// or location access is off. Exact coordinates are never stored.
+    var placeName: String = ""
+
     /// The full-size JPEG (max 2048 px). `.externalStorage` lets SwiftData keep
     /// large blobs as separate files instead of inside the database.
     @Attribute(.externalStorage) var imageData: Data?
@@ -21,9 +25,11 @@ final class Memory {
     /// A small JPEG (max 400 px) so the timeline scrolls smoothly.
     var thumbnailData: Data?
 
-    init(createdAt: Date = .now, caption: String = "", imageData: Data?, thumbnailData: Data?) {
+    init(createdAt: Date = .now, caption: String = "", placeName: String = "",
+         imageData: Data?, thumbnailData: Data?) {
         self.createdAt = createdAt
         self.caption = caption
+        self.placeName = placeName
         self.imageData = imageData
         self.thumbnailData = thumbnailData
     }

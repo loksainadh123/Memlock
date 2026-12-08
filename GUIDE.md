@@ -24,8 +24,9 @@ SwiftUI (UI) · SwiftData (database) · PhotosUI (library picker) · UIKit `UIIm
 
 | Permission | Info.plist key | When it's asked |
 |---|---|---|
-| Camera | `NSCameraUsageDescription` | First time you tap **Take a Photo** |
+| Camera | `NSCameraUsageDescription` | First time you tap **Allow Camera** on the camera screen |
 | Face ID | `NSFaceIDUsageDescription` | First time you turn on the app lock |
+| Location | `NSLocationWhenInUseUsageDescription` | Once the camera works, if the photo stamp is on |
 | Notifications | none (runtime prompt) | When you turn on daily reminders |
 | Photo library | **not needed** | `PhotosPicker` runs outside the app, so no prompt |
 
@@ -44,7 +45,7 @@ The two usage strings are already set in the target's build settings (Target →
 5. In Xcode's toolbar, pick your iPhone as the run destination and press **⌘R**.
 6. The first time, iOS blocks the app: on the phone go to Settings → General → VPN & Device Management → your Apple ID → **Trust**. Then run again.
 
-To try it without the phone, pick any iPhone simulator. The iOS 26 Simulator shows a placeholder camera (gray preview). Use **Add from Library** (top-right) to add real-looking photos.
+To try it without the phone, pick any iPhone simulator. The iOS 26 Simulator shows a placeholder camera (gray preview). Use the **+** in Memories to add real-looking photos, or Profile → Debug → **Add 5 Months of Sample Photos**.
 
 ---
 
@@ -61,24 +62,37 @@ Memlock/
 ├── Models/
 │   └── Memory.swift          The one data type: photo + caption + date
 ├── Services/
-│   ├── ImageProcessor.swift  Resize, compress, strip location, read photo dates
+│   ├── ImageProcessor.swift  Resize, draw the date stamp, compress, strip GPS, read photo dates
+│   ├── LocationService.swift Which city you're in, for the stamp (city name only)
 │   ├── ReminderScheduler.swift  Random daily notifications
 │   ├── AppLock.swift         Face ID lock
-│   └── Prefs.swift           Setting keys (UserDefaults)
+│   ├── Prefs.swift           Setting keys (UserDefaults)
+│   └── SampleData.swift      Simulator-only: 5 months of fake photos for testing
+├── Theme/
+│   └── Theme.swift           Pastel green colors (light + dark), fonts, buttons, cards
+├── Camera/
+│   ├── CaptureService.swift  AVFoundation session: lenses, zoom, focus, flash, capture
+│   ├── CameraModel.swift     Camera state for the UI: permission, timer, flash, zoom
+│   ├── CameraPreview.swift   Live preview + tap-to-focus, pinch, double-tap to flip
+│   └── CameraScreen.swift    The camera tab (the app opens here)
+├── Memories/
+│   ├── MemoriesScreen.swift  Timeline with pinch between Days / Weeks / Months / Years
+│   ├── MemoryGrouping.swift  Groups memories by day, week, month or year
+│   ├── MemoryGroupViews.swift  How each zoom level is drawn
+│   ├── MemoryImage.swift     Fast thumbnails (downsampling + cache)
+│   └── MemoryPagerView.swift Swipe through photos, edit caption, share, delete
 ├── Views/
 │   ├── RootView.swift        Lock screen vs. app; foreground/background handling
-│   ├── MemoriesView.swift    Timeline (main screen)
-│   ├── CameraPicker.swift    Camera + camera permission
-│   ├── CaptionView.swift     Preview + caption + Save
-│   ├── MemoryDetailView.swift  Full photo, edit caption, share, delete
-│   └── SettingsView.swift    Reminders, lock, privacy note, debug tools
+│   ├── MainView.swift        The three tabs + custom tab bar
+│   ├── ReviewView.swift      After a shot: preview + caption + Save
+│   └── ProfileScreen.swift   Streak stats, reminders, lock, privacy, debug tools
 ├── PrivacyInfo.xcprivacy     Apple privacy manifest (required for the App Store)
 └── Assets.xcassets           App icon + accent color
 ```
 
-**How data flows:** Camera/Library → `PhotoDraft` → `CaptionView` → `ImageProcessor` → `Memory` saved in SwiftData → `@Query` in `MemoriesView` updates the timeline automatically.
+**How data flows:** Camera/Library → `PhotoDraft` → `ReviewView` → `ImageProcessor` → `Memory` saved in SwiftData → `@Query` in `MemoriesScreen` updates the timeline automatically.
 
-**Restyling later:** all visual choices live in `Views/`. Services and the model don't touch UI, so you can rebuild every screen from your designs without touching storage, reminders or the lock.
+**Restyling later:** every color, font and button style lives in `Theme/Theme.swift`. Change a value there and the whole app follows. Services and the model don't touch UI, so screens can be redesigned without touching storage, reminders or the lock.
 
 ---
 
@@ -87,7 +101,7 @@ Memlock/
 Each step is something you can run and see. If you want to learn by rebuilding it yourself, create a fresh project and add the files in this order.
 
 ### Step 1: Project setup
-New Project → iOS → App → Interface: SwiftUI, Storage: **None** (we add SwiftData by hand so you see how it works). Set the deployment target to iOS 18.0 and add the two privacy strings from section 1.
+New Project → iOS → App → Interface: SwiftUI, Storage: **None** (we add SwiftData by hand so you see how it works). Set the deployment target to iOS 18.0 and add the privacy strings from section 1.
 
 ### Step 2: Data model (`Models/Memory.swift`)
 One `@Model` class with `createdAt`, `caption`, `imageData`, `thumbnailData`.
@@ -95,23 +109,42 @@ One `@Model` class with `createdAt`, `caption`, `imageData`, `thumbnailData`.
 - Every property has a default value and nothing is `unique`. Those are CloudKit's rules, so iCloud sync in v2 is a configuration change, not a rewrite.
 - `MemlockApp.swift` → `.modelContainer(for: Memory.self)` creates the database on first launch.
 
-### Step 3: Camera (`Views/CameraPicker.swift`)
-Wraps Apple's built-in camera (`UIImagePickerController`) for SwiftUI. You get front/back switching, flash, focus and correct rotation for free. `CameraPermission.request()` asks for access and returns `false` if denied. The timeline then shows an alert with an **Open Settings** button.
+### Step 3: Camera (`Camera/`, `Views/MainView.swift`)
+The app opens straight to the camera tab, like Snapchat. It's a custom AVFoundation camera split into layers:
+- `CaptureService` owns the `AVCaptureSession` and runs it on its own background queue, so the UI never stutters. It picks the best lens (triple/dual-wide on the back, TrueDepth on the front), keeps photos upright with `RotationCoordinator`, and mirrors selfies so they match the preview.
+- `CameraModel` is what the screen reads: permission state, flash, self-timer (off/3s/10s), zoom. It remembers the last-used camera.
+- `CameraPreview` wraps the preview layer and adds tap-to-focus, pinch to zoom and double-tap to flip.
+- `CameraScreen` draws the pastel UI: timer and flash on top, `.5 / 1 / 2` zoom stops, and a sage bottom panel with the latest photo, the shutter and the flip button.
 
-> **Why not a custom camera yet?** A custom AVFoundation camera is about 250 lines of careful code (sessions, rotation, interruptions). When your designs are ready, replace this one file. It only has to return a `UIImage`.
+Before the system permission prompt, a friendly card explains why the camera is needed. If access is denied, it offers **Open Settings**. The camera turns off when you leave the tab or the app, and while you review a shot.
 
-### Step 4: Caption + Save (`Views/CaptionView.swift`, `Services/ImageProcessor.swift`)
-After the camera closes, a sheet shows the photo, an optional caption (max 280 characters) and Save.
+> In the Simulator there is no camera, so the screen shows a placeholder and the shutter produces a sample photo.
+
+### Step 4: Review + Save (`Views/ReviewView.swift`, `Services/ImageProcessor.swift`)
+After a shot, a full-screen review shows the photo, an optional caption (max 280 characters) and **Save memory**. **Retake** goes back to the camera.
 On Save, `ImageProcessor`:
 1. shrinks the photo to 2048 px (full) and 400 px (thumbnail), off the main thread
-2. re-encodes as JPEG, which **drops all metadata, including GPS location**
+2. draws the **date stamp** onto the full photo, bottom-right: `MM-DD-YYYY  HH:mm` (24-hour), with the city underneath. The thumbnail stays clean.
+3. re-encodes as JPEG, which **drops all metadata, including GPS coordinates**
+
+The review screen shows the stamp exactly as it will be saved. The stamp can be turned off in **Profile → Photo Stamp**. Photos already saved never change.
+
+**Where the city comes from:** `LocationService` asks for "While Using" location once the camera works (only if the stamp is on). While the camera is open it follows a rough (~1 km) position and turns it into "City, State" with Apple's reverse geocoding. Only that city name is saved (`Memory.placeName`), never coordinates. If location is off, the stamp shows just the date and time. Imported photos use the city from their own GPS data, under the same rule.
 
 Then the `Memory` is inserted and saved. Saving today also cancels today's reminder.
 
-Library imports use the same sheet, plus a date picker pre-filled from the photo's EXIF date, so older photos land on the right day.
+Library imports (the **+** in Memories) use the same screen, plus a date picker pre-filled from the photo's EXIF date, so older photos land on the right day.
 
-### Step 5: Timeline (`Views/MemoriesView.swift`)
-`@Query(sort: \Memory.createdAt, order: .reverse)` fetches everything, newest first. The view groups it into day sections ("Today", "Yesterday", then full dates). Swipe a row to delete, or tap it for `MemoryDetailView` (full photo, editable caption, share, delete with confirmation).
+### Step 5: Memories (`Memories/`)
+`@Query(sort: \Memory.createdAt, order: .reverse)` fetches everything, newest first. Like the Photos app, **pinch** to switch how it's grouped (or tap the picker at the top):
+- **Days:** large cards with caption and time
+- **Weeks:** a 7-day strip per week
+- **Months:** a calendar grid, with empty pastel slots for days you missed
+- **Years:** one tile per month
+
+Pinching out zooms into whatever period is on screen, and tapping a month or day jumps straight to it. `MemoryGrouping` does the grouping in one pass. `MemoryImage` keeps scrolling smooth by shrinking photos off the main thread and caching them.
+
+Tap a photo to open `MemoryPagerView`: swipe between memories, edit the caption, share or delete. Long-press a card to delete from the timeline.
 
 ### Step 6: Random daily reminder (`Services/ReminderScheduler.swift`)
 iOS can't do "random time, every day" in one request, so:
@@ -121,35 +154,43 @@ iOS can't do "random time, every day" in one request, so:
 - Saving a photo today **removes today's reminder**.
 - Notification text is generic on purpose (no names or photos on the lock screen).
 
-Tapping a reminder → `AppDelegate` sets `AppRouter.openCameraRequested` → the timeline opens the camera.
+Tapping a reminder → `AppDelegate` sets `AppRouter.openCameraRequested` → the app switches to the camera tab.
 
 > **Gotcha we hit:** the notification delegate methods must run on the **main actor**. Marking them `nonisolated` compiles fine but crashes when a notification is tapped, because UIKit insists its completion handler is called on the main thread. That's why `AppDelegate.swift` uses `@MainActor` plus a `@preconcurrency` conformance.
 
-Permission is asked **only when the user turns reminders on** (empty-state button or Settings). Apple prefers that to asking at launch.
+Permission is asked **only when the user turns reminders on** (Memories empty state or Profile). Apple prefers that to asking at launch.
 
 > If the user doesn't open the app for 30 days, reminders stop. That's acceptable for v1. Opening the app once restarts them.
 
 ### Step 7: App lock (`Services/AppLock.swift`, `Views/RootView.swift`)
 Optional, off by default. Turning it on requires a Face ID check first. While it's on:
-- The app locks whenever it goes to the background, and the timeline is removed from the screen (which also closes any open sheet).
+- The app locks whenever it goes to the background, and its content is removed from the screen (which also closes any open sheet).
 - A cover hides photos in the app switcher.
 - Face ID is prompted automatically when you return, with the device passcode as a fallback. If you cancel, it does **not** prompt again until you tap Unlock (avoids an endless loop).
 
-### Step 8: Settings (`Views/SettingsView.swift`)
-Reminder toggle and window, lock toggle, and a plain-language privacy note. In **Debug builds only** there's a **Debug** section: "Send Test Reminder in 10 Seconds", plus how many reminders are scheduled and when the next one fires.
+### Step 8: Profile (`Views/ProfileScreen.swift`)
+Your day streak, total memories and days captured, then the reminder toggle and window, the lock toggle, and a plain-language privacy note. In **Debug builds only** there's a **Debug** section: "Send Test Reminder in 10 Seconds", plus how many reminders are scheduled and when the next one fires. In the Simulator it also has **Add 5 Months of Sample Photos**, for trying the pinch levels.
 
 ---
 
 ## 5. Test checklist (on your iPhone)
 
-- [ ] **Take a Photo** → allow camera → flip to the front camera → shoot → **Use Photo** → caption → **Save** → it appears under **Today**
-- [ ] Take a second photo the same day. Both show under Today.
-- [ ] Deny camera access (Settings → Memlock → Camera off) → tap **Take a Photo** → you get the "Camera access is off" alert
-- [ ] **Add from Library** with an old photo → the date picker shows its original date → it lands on that day in the timeline
-- [ ] Open a memory → edit the caption → go back → the change is kept
-- [ ] Delete from the detail screen and by swiping a row
-- [ ] Settings → Daily reminder on → Debug shows ~29–30 scheduled reminders
-- [ ] Debug → **Send Test Reminder** → lock the phone → tap the notification → Memlock opens **straight to the camera** (verified in the Simulator; confirm it on the phone too)
+- [ ] Open the app → it starts **on the camera** → allow camera → the live preview fills the screen
+- [ ] Shoot with the back camera → **Save memory** → "Saved to Memories" toast, and the pill changes to "Today's memory saved"
+- [ ] Flip to the front camera (button or double-tap) → the saved selfie is mirrored like the preview
+- [ ] Tap **.5** and **2**, then pinch → the lens and zoom change smoothly. Tap the screen → it focuses there
+- [ ] Flash **On** in a dark room → the flash fires. Self-timer **3s** → countdown, then the shot
+- [ ] Take a photo with the phone sideways → it's upright in Memories
+- [ ] Allow location → take a photo → the stamp shows `MM-DD-YYYY  HH:mm` and your city, and the photo screen shows the city next to the time
+- [ ] Settings → Memlock → Location → Never → take a photo → the stamp shows only the date and time
+- [ ] Profile → turn off **Date & time stamp** → the next photo has no stamp, and older photos keep theirs
+- [ ] Deny camera access (Settings → Memlock → Camera off) → the camera tab shows the card with **Open Settings**
+- [ ] Memories → **+** with an old photo → the date picker shows its original date → it lands on that day
+- [ ] Pinch in Memories → Days → Weeks → Months → Years, and back. Tap a month or day → it jumps there
+- [ ] Open a memory → swipe between photos → edit the caption → go back → the change is kept
+- [ ] Delete from the photo screen and by long-pressing a card
+- [ ] Profile → Daily reminder on → Debug shows ~29–30 scheduled reminders
+- [ ] Debug → **Send Test Reminder** → lock the phone → tap the notification → Memlock opens **straight to the camera**
 - [ ] Turn on **Lock with Face ID** → swipe home → reopen → Face ID prompt → cancel → tap **Unlock** works
 - [ ] With the lock on, swipe up to the app switcher. The photos are hidden.
 - [ ] Force-quit and reopen. Everything is still there.
