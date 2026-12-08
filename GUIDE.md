@@ -18,7 +18,7 @@ The project in this folder builds and runs as-is. This guide explains what each 
 | Privacy policy web page | before release | Required by the App Store, even for apps that collect nothing |
 
 **Frameworks used (all built into iOS, no third-party code):**
-SwiftUI (UI) · SwiftData (database) · PhotosUI (library picker) · UIKit `UIImagePickerController` (camera) · AVFoundation (camera permission) · UserNotifications (reminders) · LocalAuthentication (Face ID) · ImageIO (photo dates).
+SwiftUI (UI) · SwiftData (database) · AVFoundation (custom camera, time-lapse video) · PhotosUI (library picker) · Photos (Save to Camera Roll) · WidgetKit + App Intents (widgets, Control Center, Siri) · UserNotifications (reminders) · LocalAuthentication (Face ID) · CoreLocation + MapKit (city name) · ImageIO (photo dates).
 
 **Permissions the app asks for:**
 
@@ -28,18 +28,19 @@ SwiftUI (UI) · SwiftData (database) · PhotosUI (library picker) · UIKit `UIIm
 | Face ID | `NSFaceIDUsageDescription` | First time you turn on the app lock |
 | Location | `NSLocationWhenInUseUsageDescription` | Once the camera works, if the photo stamp is on |
 | Notifications | none (runtime prompt) | When you turn on daily reminders |
-| Photo library | **not needed** | `PhotosPicker` runs outside the app, so no prompt |
+| Photo library (add only) | `NSPhotoLibraryAddUsageDescription` | First time you tap **Save to Camera Roll** or **Save Video**. Importing with `PhotosPicker` needs no permission |
 
-The two usage strings are already set in the target's build settings (Target → Info tab shows them).
+The usage strings are already set in the target's build settings (Target → Info tab shows them).
 
 ---
 
 ## 2. Run it on your iPhone (first time)
 
 1. Double-click **Memlock.xcodeproj**.
-2. Select the **Memlock** target → **Signing & Capabilities**:
+2. Select the **Memlock** target → **Signing & Capabilities** (then do the same for **MemlockWidgets**):
    - **Team**: pick your Apple ID ("Personal Team").
-   - **Bundle Identifier**: change `com.yourname.memlock` to something unique, for example `com.<yourlastname>.memlock`.
+   - **Bundle Identifier**: change `com.memlock.app.dev22h6` to something unique, for example `com.<yourlastname>.memlock`. The widget's must be the app's plus `.widgets`.
+   - **App Group**: change `group.com.memlock.app.dev22h6` to `group.<your bundle id>` in both `Config/*.entitlements` files and in `Shared/WidgetSnapshot.swift`.
 3. Plug in your iPhone. On the phone, tap **Trust**.
 4. Turn on **Developer Mode** on the phone: Settings → Privacy & Security → Developer Mode → On (the phone restarts).
 5. In Xcode's toolbar, pick your iPhone as the run destination and press **⌘R**.
