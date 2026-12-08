@@ -10,6 +10,8 @@ struct CameraScreen: View {
     @Environment(CameraModel.self) private var camera
     @Environment(LocationService.self) private var location
     @AppStorage(Prefs.stampPhotos) private var stampEnabled = true
+    @AppStorage(Prefs.ghostOverlay) private var ghostEnabled = false
+    @State private var showGhostHint = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -22,6 +24,11 @@ struct CameraScreen: View {
     @State private var pinchStartZoom: CGFloat = 1
     @State private var flipTurns = 0
     @State private var shutterTaps = 0
+    /// The just-saved photo, flying from the middle of the screen into the thumbnail.
+    @State private var savedPhoto: UIImage?
+    @State private var flyingPhoto: UIImage?
+    @State private var flyLanded = false
+    @State private var thumbnailFrame: CGRect = .zero
 
     private static var latestMemoryDescriptor: FetchDescriptor<Memory> {
         var descriptor = FetchDescriptor<Memory>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
@@ -64,6 +71,7 @@ struct CameraScreen: View {
                 .opacity(showFlash ? 0.85 : 0)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
+            flyingPhotoLayer
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: shutterTaps)
         .sensoryFeedback(.selection, trigger: flipTurns)
@@ -87,10 +95,19 @@ struct CameraScreen: View {
         // and only if the stamp is on, since that's the only thing location is used for.
         .onChange(of: camera.status, initial: true) { startLocationIfNeeded() }
         .onChange(of: stampEnabled) { startLocationIfNeeded() }
-        .fullScreenCover(item: $draft, onDismiss: { Task { await camera.start() } }) { draft in
-            ReviewView(draft: draft) {
+        .fullScreenCover(item: $draft, onDismiss: {
+            Task { await camera.start() }
+            flySavedPhoto()
+        }) { draft in
+            ReviewView(draft: draft) { image in
+                savedPhoto = image
                 withAnimation(.spring) { showSavedToast = true }
             }
+        }
+        .task(id: showGhostHint) {
+            guard showGhostHint else { return }
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation(.easeOut) { showGhostHint = false }
         }
         .task(id: showSavedToast) {
             guard showSavedToast else { return }
@@ -121,6 +138,15 @@ struct CameraScreen: View {
                         camera.setZoom(display: pinchStartZoom * scale)
                     }
                 )
+                // Ghost: the last photo, faintly on top, so each day's shot lines up
+                // with the one before (great for a growth time-lapse). Both fill the
+                // screen the same way, so they line up exactly.
+                if ghostEnabled, let memory = latest.first {
+                    MemoryPhoto(memory: memory, maxPixel: 1400, contentMode: .fill)
+                        .opacity(0.3)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
                 if let focus {
                     FocusIndicator(mark: focus) { self.focus = nil }
                         .allowsHitTesting(false)
@@ -195,6 +221,15 @@ struct CameraScreen: View {
                 Wordmark(color: isLive ? Theme.cream : Theme.ink)
                     .shadow(color: .black.opacity(isLive ? 0.25 : 0), radius: 6)
                 todayPill
+                if showGhostHint {
+                    Label("Line up with your last photo", systemImage: "square.on.square.dashed")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Theme.card.opacity(0.94), in: Capsule())
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
                 if showSavedToast {
                     Label("Saved to Memories", systemImage: "checkmark.circle.fill")
                         .font(.subheadline.weight(.semibold))
@@ -206,10 +241,20 @@ struct CameraScreen: View {
                 }
             }
             if isLive {
-                HStack {
-                    CameraIconButton(icon: "timer", label: timerLabel,
-                                     badge: camera.selfTimer == .off ? nil : "\(camera.selfTimer.rawValue)") {
-                        camera.selfTimer = camera.selfTimer.next
+                HStack(alignment: .top) {
+                    VStack(spacing: 12) {
+                        CameraIconButton(icon: "timer", label: timerLabel,
+                                         badge: camera.selfTimer == .off ? nil : "\(camera.selfTimer.rawValue)") {
+                            camera.selfTimer = camera.selfTimer.next
+                        }
+                        if !latest.isEmpty {
+                            CameraIconButton(icon: "square.on.square.dashed",
+                                             label: ghostEnabled ? "Hide last photo outline" : "Show last photo outline",
+                                             highlighted: ghostEnabled) {
+                                withAnimation(.easeInOut(duration: 0.25)) { ghostEnabled.toggle() }
+                                if ghostEnabled { withAnimation(.spring) { showGhostHint = true } }
+                            }
+                        }
                     }
                     Spacer()
                     if camera.info?.hasFlash == true {
@@ -263,6 +308,7 @@ struct CameraScreen: View {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .strokeBorder(.white, lineWidth: 2)
                 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { thumbnailFrame = $0 }
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Memories")
@@ -319,6 +365,43 @@ struct CameraScreen: View {
             withAnimation(.easeIn(duration: 0.3).delay(0.08)) { showFlash = false }
             camera.stop()   // Turn the camera (and its green dot) off while reviewing.
             draft = PhotoDraft(image: image, date: .now, isImported: false, place: location.currentCity)
+        }
+    }
+
+    // MARK: Saved photo animation
+
+    private var flyingPhotoLayer: some View {
+        GeometryReader { proxy in
+            if let flyingPhoto {
+                let screen = proxy.frame(in: .global)
+                let bigWidth = screen.width * 0.78
+                Image(uiImage: flyingPhoto)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: flyLanded ? 58 : bigWidth,
+                           height: flyLanded ? 58 : bigWidth * 4 / 3)
+                    .clipShape(RoundedRectangle(cornerRadius: flyLanded ? 14 : 28, style: .continuous))
+                    .shadow(color: .black.opacity(0.25), radius: flyLanded ? 4 : 18, y: 8)
+                    .position(flyLanded
+                              ? CGPoint(x: thumbnailFrame.midX - screen.minX, y: thumbnailFrame.midY - screen.minY)
+                              : CGPoint(x: screen.width / 2, y: screen.height * 0.45))
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+
+    /// After saving, the photo shrinks into the Memories thumbnail, so you see where it went.
+    private func flySavedPhoto() {
+        guard let image = savedPhoto else { return }
+        savedPhoto = nil
+        flyLanded = false
+        flyingPhoto = image
+        Task {
+            try? await Task.sleep(for: .milliseconds(60))
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.82)) { flyLanded = true }
+            try? await Task.sleep(for: .milliseconds(600))
+            withAnimation(.easeOut(duration: 0.18)) { flyingPhoto = nil }
         }
     }
 

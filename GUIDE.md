@@ -58,7 +58,8 @@ Memlock/
 ├── App/
 │   ├── MemlockApp.swift      App entry point, creates the database
 │   ├── AppDelegate.swift     Receives notification taps
-│   └── AppRouter.swift       Tells the UI "open the camera now"
+│   ├── AppRouter.swift       Tells the UI "open the camera now"
+│   └── MemlockShortcuts.swift  Siri / Shortcuts phrases
 ├── Models/
 │   └── Memory.swift          The one data type: photo + caption + date
 ├── Services/
@@ -66,10 +67,11 @@ Memlock/
 │   ├── LocationService.swift Which city you're in, for the stamp (city name only)
 │   ├── ReminderScheduler.swift  Random daily notifications
 │   ├── AppLock.swift         Face ID lock
+│   ├── BabyProfile.swift     Baby's name, birthday and photo
+│   ├── WidgetSync.swift      Writes the streak + latest photo for the widgets
+│   ├── TimelapseMaker.swift  Builds the time-lapse MP4 (AVAssetWriter)
 │   ├── Prefs.swift           Setting keys (UserDefaults)
 │   └── SampleData.swift      Simulator-only: 5 months of fake photos for testing
-├── Theme/
-│   └── Theme.swift           Pastel green colors (light + dark), fonts, buttons, cards
 ├── Camera/
 │   ├── CaptureService.swift  AVFoundation session: lenses, zoom, focus, flash, capture
 │   ├── CameraModel.swift     Camera state for the UI: permission, timer, flash, zoom
@@ -80,19 +82,41 @@ Memlock/
 │   ├── MemoryGrouping.swift  Groups memories by day, week, month or year
 │   ├── MemoryGroupViews.swift  How each zoom level is drawn
 │   ├── MemoryImage.swift     Fast thumbnails (downsampling + cache)
+│   ├── ZoomablePhoto.swift   Pinch / double-tap zoom inside the photo viewer
 │   └── MemoryPagerView.swift Swipe through photos, edit caption, share, delete
+├── Recap/
+│   ├── MonthRecap.swift      Last month's numbers: days captured, best streak
+│   ├── MonthlyRecapCard.swift  The recap card at the top of Memories
+│   └── TimelapseView.swift   Makes, plays and shares the time-lapse
 ├── Views/
-│   ├── RootView.swift        Lock screen vs. app; foreground/background handling
+│   ├── RootView.swift        Lock screen vs. welcome vs. app; memlock:// links
+│   ├── OnboardingView.swift  Welcome flow: intro, baby, permissions
+│   ├── BabyProfileViews.swift  Baby card + editor
 │   ├── MainView.swift        The three tabs + custom tab bar
 │   ├── ReviewView.swift      After a shot: preview + caption + Save
 │   └── ProfileScreen.swift   Streak stats, reminders, lock, privacy, debug tools
 ├── PrivacyInfo.xcprivacy     Apple privacy manifest (required for the App Store)
-└── Assets.xcassets           App icon + accent color
+└── Assets.xcassets           App icon (light, dark, tinted), launch screen, accent color
+
+Shared/                       Used by both the app and the widgets
+├── Theme.swift               Pastel green colors (light + dark), fonts, buttons, cards
+├── BabyAge.swift             "Day 24 · 3 weeks old"
+├── WidgetSnapshot.swift      The small file the app writes and the widgets read
+└── OpenCameraIntent.swift    "Take Today's Memory" action (Siri, Control Center)
+
+MemlockWidgets/               The widget extension
+├── MemlockWidgetsBundle.swift  Lists the widgets
+├── MemlockProvider.swift     Reads the snapshot, refreshes at midnight
+├── TodayWidget.swift         Home Screen: photo + streak (small, medium)
+├── StreakWidget.swift        Lock Screen: streak (circle, rectangle, inline)
+└── OpenCameraControl.swift   Control Center button
+
+Config/                       Info.plists (launch screen, URL scheme) and App Group entitlements
 ```
 
 **How data flows:** Camera/Library → `PhotoDraft` → `ReviewView` → `ImageProcessor` → `Memory` saved in SwiftData → `@Query` in `MemoriesScreen` updates the timeline automatically.
 
-**Restyling later:** every color, font and button style lives in `Theme/Theme.swift`. Change a value there and the whole app follows. Services and the model don't touch UI, so screens can be redesigned without touching storage, reminders or the lock.
+**Restyling later:** every color, font and button style lives in `Shared/Theme.swift`. Change a value there and the whole app follows. Services and the model don't touch UI, so screens can be redesigned without touching storage, reminders or the lock.
 
 ---
 
@@ -171,6 +195,32 @@ Optional, off by default. Turning it on requires a Face ID check first. While it
 ### Step 8: Profile (`Views/ProfileScreen.swift`)
 Your day streak, total memories and days captured, then the reminder toggle and window, the lock toggle, and a plain-language privacy note. In **Debug builds only** there's a **Debug** section: "Send Test Reminder in 10 Seconds", plus how many reminders are scheduled and when the next one fires. In the Simulator it also has **Add 5 Months of Sample Photos**, for trying the pinch levels.
 
+### Step 9: Welcome flow and baby profile (`Views/OnboardingView.swift`, `Services/BabyProfile.swift`)
+The first launch shows three short screens: what Memlock does, the baby's name, birthday and photo (or **Skip for now**), and the permissions. Each permission has its own row saying *why* it's needed, and nothing is asked until you tap that row. Apple likes that, and people say yes more often. Finishing sets `Prefs.hasCompletedOnboarding`.
+
+The baby's name and birthday live in UserDefaults, and the photo is a file in Application Support with complete file protection. With a birthday set, the age shows everywhere: "Day 24 · 3 weeks old" on day headers, "4 months old" on weeks and months, a leaf label in the photo viewer, and in the widgets. Edit it from the card at the top of **Profile**.
+
+### Step 10: Polish (`Memories/ZoomablePhoto.swift`, `Camera/CameraScreen.swift`)
+- Tapping a photo **zooms it open** from its card (iOS 18 `.navigationTransition(.zoom)`). Swipe down to close and it shrinks back into place.
+- In the viewer, **pinch or double-tap** to zoom up to 4×. A `UIScrollView` does the zooming, so it feels like Photos.
+- After **Save memory**, the photo **flies into the thumbnail** next to the shutter.
+- **Ghost overlay:** the dashed-squares button under the timer shows the last photo at 30% over the camera, so you can line up the same pose and angle every day. That makes the time-lapse look much better.
+- **Icons and launch screen:** the app icon has dark and tinted versions, and a cream launch screen with the wordmark replaces the white flash.
+
+### Step 11: Widgets, Control Center and Siri (`MemlockWidgets/`, `Shared/`)
+Widgets run in a separate process and can't read the app's database. So, whenever photos change, `WidgetSync` writes a tiny `widget.json` (streak, baby name, birthday) plus an 800 px copy of the latest photo into a shared **App Group** folder (`group.com.memlock.app.dev22h6`). The widgets read only that and refresh just after midnight.
+- **Home Screen** (small, medium): latest photo, "Today ✓" or "Today's memory", the streak, and the baby's age. Tapping it opens `memlock://camera`.
+- **Lock Screen** (circle, rectangle, inline): the streak and whether today is done. No photos.
+- **Control Center button** "Memlock Camera" (also works on the Lock Screen and the Action button).
+- **Siri / Shortcuts:** "Take today's memory in Memlock", "Open Memlock camera".
+
+**Privacy:** with **Lock with Face ID** on, the Home Screen widget hides the photo and shows only the streak.
+
+### Step 12: Monthly recap and time-lapse (`Recap/`, `Services/TimelapseMaker.swift`)
+For the first 14 days of a month, Memories shows a **recap card** for last month: four photos spread across it, days captured, best streak and the baby's age. **×** hides it for that month. Every month in the Months view also has a **▶** button.
+
+`TimelapseMaker` builds the video on the phone with `AVAssetWriter`: a cream title card (month + "Leo · 2 weeks old"), then one photo per day with a 0.2 s crossfade, each labeled with its date and age. The format is 1080×1440 H.264 at 30 fps, about 17 seconds for a full month. It plays on a loop, and **Share or Save Video** opens the share sheet. Saving to Photos asks for "add only" access the first time. The file stays in the app's temporary folder until you share it.
+
 ---
 
 ## 5. Test checklist (on your iPhone)
@@ -194,6 +244,17 @@ Your day streak, total memories and days captured, then the reminder toggle and 
 - [ ] Turn on **Lock with Face ID** → swipe home → reopen → Face ID prompt → cancel → tap **Unlock** works
 - [ ] With the lock on, swipe up to the app switcher. The photos are hidden.
 - [ ] Force-quit and reopen. Everything is still there.
+- [ ] Delete and reinstall → the welcome flow appears → add a name and birthday → each permission row asks only when tapped
+- [ ] Memories day headers show "Day N · X weeks old". Edit the baby from Profile and the ages update
+- [ ] Tap a photo → it zooms open → double-tap zooms in → swipe down closes it back into the card
+- [ ] Save a photo → it flies into the thumbnail
+- [ ] Camera → dashed-squares button → yesterday's photo appears faintly over the camera
+- [ ] Long-press the Home Screen → **+** → Memlock → add the medium widget → it shows the latest photo and streak → tap it opens the camera
+- [ ] Add the Lock Screen streak widget and the **Memlock Camera** Control Center button
+- [ ] Turn on Face ID lock → the Home Screen widget hides the photo
+- [ ] Say "Take today's memory in Memlock" → the camera opens
+- [ ] Memories → recap card (first two weeks of a month) → **Play Time-lapse** → video plays → **Share or Save Video** → Save Video
+- [ ] Dark mode → the icon turns dark; long-press Home Screen → Customize → Tinted → the icon tints
 
 ---
 
@@ -210,7 +271,9 @@ Until then, photos are still included in the phone's normal iCloud/Finder **devi
 **Profiles (when you want them)**
 Add `@Model final class Person { var name = ""; var memories: [Memory]? = [] }` and an optional `var person: Person?` on `Memory`. Because the new property is optional, SwiftData migrates existing data automatically. Existing photos just have no person until you assign one.
 
-**Other ideas:** custom AVFoundation camera for your design · "Day 47" counter since birth · home-screen widget showing today's photo · export all photos as a zip · monthly "flipbook" video.
+**Other ideas:** export all photos as a zip · yearly time-lapse · milestones ("first smile") with their own badges · background music in the time-lapse.
+
+**Free account limits:** the free Apple ID signing lasts 7 days, so reinstall from Xcode each week. App Groups, widgets, Control Center and Siri all work with it.
 
 ---
 
@@ -226,7 +289,8 @@ Add `@Model final class Person { var name = ""; var memories: [Memory]? = [] }` 
 - **App Privacy labels:** as built, Memlock sends nothing to you or anyone, so the answer is **"Data Not Collected."** (Apple only counts data that leaves the device to you or third parties.) If you later add analytics, crash reporting, or your own server, this changes. iCloud sync to the *user's own* private iCloud does not count as collection.
 - **Privacy manifest:** `PrivacyInfo.xcprivacy` is included and declares the one "required reason" API we use (UserDefaults, reason CA92.1). If you add third-party SDKs, each needs its own manifest.
 - **Privacy policy URL:** required. Say plainly that photos and captions stay on the device (or the user's iCloud), nothing is collected, and there are no ads or tracking.
-- **Purpose strings** must explain exactly why. The current ones do. Vague text like "needs camera" gets rejected.
+- **Purpose strings** must explain exactly why. The current ones do (camera, Face ID, location, and "add only" photo library for saving a time-lapse). Vague text like "needs camera" gets rejected.
+- **Widgets** show the latest photo on the Home Screen. It's hidden while Face ID lock is on. Mention that in the privacy policy.
 - **Encryption export:** `ITSAppUsesNonExemptEncryption = NO` is already set, since the app only uses Apple's built-in encryption. That skips a compliance question on every upload.
 
 **Children-specific guidelines**

@@ -13,6 +13,15 @@ enum Prefs {
     static let memoriesZoomLevel = "memoriesZoomLevel"
     /// Burn the date, 24-hour time and city into new photos. On by default.
     static let stampPhotos = "stampPhotos"
+    /// Show a faint copy of the last photo over the camera, to line up the same shot.
+    static let ghostOverlay = "ghostOverlay"
+    /// Set once the welcome screens have been finished (or skipped).
+    static let hasCompletedOnboarding = "hasCompletedOnboarding"
+    /// Baby's name, and birthday as seconds since 1970 (0 = not set).
+    static let babyName = "babyName"
+    static let babyBirthday = "babyBirthday"
+    /// "yyyy-MM" of the monthly recap the user closed, so it stays hidden.
+    static let dismissedRecap = "dismissedRecap"
     /// "yyyy-MM-dd" of the last day a photo was saved; used to skip that day's reminder.
     static let lastCaptureDay = "lastCaptureDay"
 

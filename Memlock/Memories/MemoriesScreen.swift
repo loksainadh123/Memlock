@@ -19,6 +19,9 @@ struct MemoriesScreen: View {
     @State private var draft: PhotoDraft?
     @State private var isImporting = false
     @State private var pendingDelete: Memory?
+    @State private var timelapse: TimelapseRequest?
+    @AppStorage(Prefs.dismissedRecap) private var dismissedRecap = ""
+    @Namespace private var zoomNamespace
 
     private var level: ZoomLevel { ZoomLevel(rawValue: levelRaw) ?? .day }
     private var groups: [MemoryGroup] { MemoryGrouping.groups(memories, level: level) }
@@ -40,11 +43,14 @@ struct MemoriesScreen: View {
             .statusBarBacking()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Memory.self) { memory in
-                MemoryPagerView(startingAt: memory)
+                MemoryPagerView(startingAt: memory, zoomNamespace: zoomNamespace)
             }
         }
         .fullScreenCover(item: $draft) { draft in
             ReviewView(draft: draft)
+        }
+        .sheet(item: $timelapse) { request in
+            TimelapseView(request: request)
         }
         .onChange(of: libraryItem) {
             Task { await importLibraryPhoto() }
@@ -95,10 +101,29 @@ struct MemoriesScreen: View {
     private var timeline: some View {
         let actions = MemoriesActions(
             zoomIn: { newLevel, period in change(to: newLevel, focus: period) },
-            delete: { pendingDelete = $0 }
+            delete: { pendingDelete = $0 },
+            timelapse: { group in
+                let month = MonthRecap(interval: group.interval, memories: group.memories)
+                timelapse = TimelapseRequest(title: month.title, interval: group.interval,
+                                             memories: month.timelapseMemories)
+            },
+            zoomNamespace: zoomNamespace
         )
         return ScrollView {
             LazyVStack(spacing: level == .day ? 28 : 16) {
+                if let recap = MonthRecap.lastMonth(from: memories), recap.id != dismissedRecap {
+                    MonthlyRecapCard(
+                        recap: recap,
+                        onPlay: {
+                            timelapse = TimelapseRequest(title: recap.title, interval: recap.interval,
+                                                         memories: recap.timelapseMemories)
+                        },
+                        onOpen: { change(to: .month, focus: recap.interval) },
+                        onDismiss: { withAnimation(.smooth) { dismissedRecap = recap.id } }
+                    )
+                    .padding(.horizontal, 16)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                }
                 ForEach(groups) { group in
                     // The padding goes inside the id'd view so each scroll target is
                     // full width. Otherwise scrolling to one shifts the page sideways.

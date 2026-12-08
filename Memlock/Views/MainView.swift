@@ -26,6 +26,7 @@ struct MainView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             MemlockTabBar(selection: $tab)
         }
+        .background { WidgetSyncer() }
         // The camera is full screen, so hide the clock and battery there.
         .statusBarHidden(tab == .camera)
         .sensoryFeedback(.selection, trigger: tab)

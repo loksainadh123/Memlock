@@ -12,9 +12,13 @@ struct MemoryPagerView: View {
     @State private var selection: PersistentIdentifier?
     @State private var editing: Memory?
     @State private var confirmDelete = false
+    private let startID: PersistentIdentifier
+    private let zoomNamespace: Namespace.ID
 
-    init(startingAt memory: Memory) {
+    init(startingAt memory: Memory, zoomNamespace: Namespace.ID) {
         _selection = State(initialValue: memory.persistentModelID)
+        startID = memory.persistentModelID
+        self.zoomNamespace = zoomNamespace
     }
 
     private var current: Memory? {
@@ -30,6 +34,9 @@ struct MemoryPagerView: View {
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .background(Theme.background.ignoresSafeArea())
+        // Opens by zooming out of the tapped card, and closes by zooming back into
+        // whichever photo you swiped to. Swiping down also closes it, like Photos.
+        .navigationTransition(.zoom(sourceID: selection ?? startID, in: zoomNamespace))
         .navigationTitle(current.map { $0.createdAt.formatted(.dateTime.month(.abbreviated).day().year()) } ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
@@ -77,6 +84,8 @@ struct MemoryPagerView: View {
 private struct MemoryPage: View {
     let memory: Memory
     let onEditCaption: () -> Void
+    @Environment(BabyProfile.self) private var baby
+    @State private var isZoomed = false
 
     var body: some View {
         if memory.isDeleted {
@@ -84,10 +93,11 @@ private struct MemoryPage: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    MemoryPhoto(memory: memory, maxPixel: 2048, contentMode: .fit)
+                    ZoomablePhoto(memory: memory, isZoomed: $isZoomed)
                         .aspectRatio(memory.aspectRatio, contentMode: .fit)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
                         .shadow(color: .black.opacity(0.1), radius: 14, y: 6)
+                        .zIndex(1)
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(memory.createdAt.formatted(.dateTime.weekday(.wide).month(.wide).day().year()))
@@ -103,6 +113,12 @@ private struct MemoryPage: View {
                         }
                         .font(.subheadline)
                         .foregroundStyle(Theme.muted)
+                        if let age = baby.fullAge(at: memory.createdAt) {
+                            Label(age, systemImage: "leaf.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                                .padding(.top, 4)
+                        }
                     }
                     .padding(.horizontal, 4)
 
@@ -122,6 +138,7 @@ private struct MemoryPage: View {
                 }
                 .padding(20)
             }
+            .scrollDisabled(isZoomed)
         }
     }
 }

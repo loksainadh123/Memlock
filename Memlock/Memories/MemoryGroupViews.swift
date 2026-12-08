@@ -6,25 +6,56 @@ struct MemoriesActions {
     /// Zoom in to a day, week or month.
     var zoomIn: (_ level: ZoomLevel, _ period: DateInterval) -> Void
     var delete: (Memory) -> Void
+    /// Play a month as a time-lapse video.
+    var timelapse: (MemoryGroup) -> Void
+    /// Lets a tapped photo zoom open into the full-screen viewer (and back).
+    var zoomNamespace: Namespace.ID
 }
 
 private struct GroupHeader: View {
     let group: MemoryGroup
     var large = false
+    var onPlay: (() -> Void)?
+    @Environment(BabyProfile.self) private var baby
+
+    /// The baby's age for this day, week or month ("Day 23 · 3 weeks old", "4 months old").
+    private var age: String? {
+        guard let birthday = baby.birthday, group.level != .year, group.interval.end > birthday else { return nil }
+        let date = max(group.interval.start, birthday)
+        return group.level == .day ? baby.fullAge(at: date) : baby.age(at: date)
+    }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(group.title)
-                .font(Theme.display(large ? .title : .title3, weight: .medium))
-                .foregroundStyle(Theme.ink)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(group.title)
+                    .font(Theme.display(large ? .title : .title3, weight: .medium))
+                    .foregroundStyle(Theme.ink)
+                if let age {
+                    Text(age)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                }
+            }
             Spacer()
             if !group.subtitle.isEmpty {
                 Text(group.subtitle)
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
             }
+            if let onPlay {
+                Button(action: onPlay) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(width: 30, height: 30)
+                        .background(Theme.accent, in: Circle())
+                }
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+                .accessibilityLabel("Play \(group.title) as a time-lapse")
+            }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isHeader)
     }
 }
@@ -42,6 +73,9 @@ struct DayGroupView: View {
             ForEach(group.memories) { memory in
                 NavigationLink(value: memory) {
                     DayMemoryCard(memory: memory)
+                        .matchedTransitionSource(id: memory.persistentModelID, in: actions.zoomNamespace) { source in
+                            source.clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                        }
                 }
                 .buttonStyle(PressableStyle(scale: 0.98))
                 .contextMenu {
@@ -133,7 +167,7 @@ struct MonthGroupView: View {
         let leadingBlanks = ((calendar.component(.weekday, from: group.interval.start) - calendar.firstWeekday) + 7) % 7
 
         VStack(alignment: .leading, spacing: 14) {
-            GroupHeader(group: group)
+            GroupHeader(group: group, onPlay: byDay.count >= 2 ? { actions.timelapse(group) } : nil)
             LazyVGrid(columns: Self.columns, spacing: 5) {
                 ForEach(Array(Self.weekdaySymbols(calendar).enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)

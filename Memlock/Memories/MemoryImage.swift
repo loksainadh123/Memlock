@@ -47,6 +47,18 @@ final class ImageCache {
         insert(image, for: key)
         return image
     }
+
+    /// The photo decoded at `maxPixel`, from the cache or decoded in the background.
+    func sharpImage(for memory: Memory, maxPixel: Int) async -> UIImage? {
+        let key = Self.key(for: memory, size: "\(maxPixel)")
+        if let cached = image(for: key) { return cached }
+        guard !memory.isDeleted, let data = memory.imageData else { return nil }
+        let decoded = await Task.detached(priority: .userInitiated) {
+            ImageDecoder.downsample(data, maxPixel: maxPixel)
+        }.value
+        if let decoded { insert(decoded, for: key) }
+        return decoded
+    }
 }
 
 /// A square-cropped thumbnail that fills whatever frame it's given.
@@ -93,17 +105,8 @@ struct MemoryPhoto: View {
             }
             .clipped()
             .task(id: key) {
-                if let cached = ImageCache.shared.image(for: key) {
-                    sharp = cached
-                    return
-                }
-                guard !memory.isDeleted, let data = memory.imageData else { return }
-                let pixels = maxPixel
-                let decoded = await Task.detached(priority: .userInitiated) {
-                    ImageDecoder.downsample(data, maxPixel: pixels)
-                }.value
+                let decoded = await ImageCache.shared.sharpImage(for: memory, maxPixel: maxPixel)
                 guard let decoded, !Task.isCancelled else { return }
-                ImageCache.shared.insert(decoded, for: key)
                 sharp = decoded
             }
             .accessibilityHidden(true)
