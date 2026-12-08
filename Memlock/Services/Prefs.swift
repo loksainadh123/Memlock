@@ -7,6 +7,10 @@ enum Prefs {
     static let reminderStartHour = "reminderStartHour"
     static let reminderEndHour = "reminderEndHour"
     static let appLockEnabled = "appLockEnabled"
+    /// "front" or "back": the camera opens on whichever was used last.
+    static let cameraPosition = "cameraPosition"
+    /// Days, Weeks, Months or Years in Memories, remembered between launches.
+    static let memoriesZoomLevel = "memoriesZoomLevel"
     /// "yyyy-MM-dd" of the last day a photo was saved; used to skip that day's reminder.
     static let lastCaptureDay = "lastCaptureDay"
 
