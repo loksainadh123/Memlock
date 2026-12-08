@@ -11,6 +11,8 @@ enum Prefs {
     static let cameraPosition = "cameraPosition"
     /// Days, Weeks, Months or Years in Memories, remembered between launches.
     static let memoriesZoomLevel = "memoriesZoomLevel"
+    /// Burn the date, 24-hour time and city into new photos. On by default.
+    static let stampPhotos = "stampPhotos"
     /// "yyyy-MM-dd" of the last day a photo was saved; used to skip that day's reminder.
     static let lastCaptureDay = "lastCaptureDay"
 
@@ -23,6 +25,7 @@ enum Prefs {
         UserDefaults.standard.register(defaults: [
             reminderStartHour: defaultStartHour,
             reminderEndHour: defaultEndHour,
+            stampPhotos: true,
         ])
     }
 }

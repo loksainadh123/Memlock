@@ -93,9 +93,16 @@ private struct MemoryPage: View {
                         Text(memory.createdAt.formatted(.dateTime.weekday(.wide).month(.wide).day().year()))
                             .font(Theme.display(.title3, weight: .medium))
                             .foregroundStyle(Theme.ink)
-                        Text(memory.createdAt.formatted(date: .omitted, time: .shortened))
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.muted)
+                        HStack(spacing: 10) {
+                            Text(memory.createdAt.formatted(date: .omitted, time: .shortened))
+                            if !memory.placeName.isEmpty {
+                                Label(memory.placeName, systemImage: "location.fill")
+                                    .labelStyle(.titleAndIcon)
+                                    .imageScale(.small)
+                            }
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.muted)
                     }
                     .padding(.horizontal, 4)
 

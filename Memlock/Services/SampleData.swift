@@ -32,8 +32,10 @@ enum SampleData {
                     .foregroundColor: UIColor(red: 0.32, green: 0.44, blue: 0.25, alpha: 1),
                 ])
             }
-            guard let output = await ImageProcessor.process(image) else { continue }
-            context.insert(Memory(createdAt: date, caption: captions.randomElement() ?? "",
+            let place = ["Boston, MA", "Cambridge, MA", "Brookline, MA"][offset % 3]
+            guard let output = await ImageProcessor.process(image, stamp: PhotoStamp(date: date, place: place))
+            else { continue }
+            context.insert(Memory(createdAt: date, caption: captions.randomElement() ?? "", placeName: place,
                                   imageData: output.fullData, thumbnailData: output.thumbnailData))
         }
         try? context.save()

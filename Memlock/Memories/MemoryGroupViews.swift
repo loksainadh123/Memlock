@@ -61,8 +61,9 @@ private struct DayMemoryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // The photo's own shape, so nothing is cropped (including the date stamp).
             MemoryPhoto(memory: memory)
-                .aspectRatio(4 / 5, contentMode: .fit)
+                .aspectRatio(memory.aspectRatio, contentMode: .fit)
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(memory.caption.isEmpty ? "No caption" : memory.caption)
                     .font(.body)

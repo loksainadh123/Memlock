@@ -26,6 +26,7 @@ SwiftUI (UI) · SwiftData (database) · PhotosUI (library picker) · UIKit `UIIm
 |---|---|---|
 | Camera | `NSCameraUsageDescription` | First time you tap **Allow Camera** on the camera screen |
 | Face ID | `NSFaceIDUsageDescription` | First time you turn on the app lock |
+| Location | `NSLocationWhenInUseUsageDescription` | Once the camera works, if the photo stamp is on |
 | Notifications | none (runtime prompt) | When you turn on daily reminders |
 | Photo library | **not needed** | `PhotosPicker` runs outside the app, so no prompt |
 
@@ -61,7 +62,8 @@ Memlock/
 ├── Models/
 │   └── Memory.swift          The one data type: photo + caption + date
 ├── Services/
-│   ├── ImageProcessor.swift  Resize, compress, strip location, read photo dates
+│   ├── ImageProcessor.swift  Resize, draw the date stamp, compress, strip GPS, read photo dates
+│   ├── LocationService.swift Which city you're in, for the stamp (city name only)
 │   ├── ReminderScheduler.swift  Random daily notifications
 │   ├── AppLock.swift         Face ID lock
 │   ├── Prefs.swift           Setting keys (UserDefaults)
@@ -99,7 +101,7 @@ Memlock/
 Each step is something you can run and see. If you want to learn by rebuilding it yourself, create a fresh project and add the files in this order.
 
 ### Step 1: Project setup
-New Project → iOS → App → Interface: SwiftUI, Storage: **None** (we add SwiftData by hand so you see how it works). Set the deployment target to iOS 18.0 and add the two privacy strings from section 1.
+New Project → iOS → App → Interface: SwiftUI, Storage: **None** (we add SwiftData by hand so you see how it works). Set the deployment target to iOS 18.0 and add the privacy strings from section 1.
 
 ### Step 2: Data model (`Models/Memory.swift`)
 One `@Model` class with `createdAt`, `caption`, `imageData`, `thumbnailData`.
@@ -122,7 +124,12 @@ Before the system permission prompt, a friendly card explains why the camera is 
 After a shot, a full-screen review shows the photo, an optional caption (max 280 characters) and **Save memory**. **Retake** goes back to the camera.
 On Save, `ImageProcessor`:
 1. shrinks the photo to 2048 px (full) and 400 px (thumbnail), off the main thread
-2. re-encodes as JPEG, which **drops all metadata, including GPS location**
+2. draws the **date stamp** onto the full photo, bottom-right: `MM-DD-YYYY  HH:mm` (24-hour), with the city underneath. The thumbnail stays clean.
+3. re-encodes as JPEG, which **drops all metadata, including GPS coordinates**
+
+The review screen shows the stamp exactly as it will be saved. The stamp can be turned off in **Profile → Photo Stamp**. Photos already saved never change.
+
+**Where the city comes from:** `LocationService` asks for "While Using" location once the camera works (only if the stamp is on). While the camera is open it follows a rough (~1 km) position and turns it into "City, State" with Apple's reverse geocoding. Only that city name is saved (`Memory.placeName`), never coordinates. If location is off, the stamp shows just the date and time. Imported photos use the city from their own GPS data, under the same rule.
 
 Then the `Memory` is inserted and saved. Saving today also cancels today's reminder.
 
@@ -174,6 +181,9 @@ Your day streak, total memories and days captured, then the reminder toggle and 
 - [ ] Tap **.5** and **2**, then pinch → the lens and zoom change smoothly. Tap the screen → it focuses there
 - [ ] Flash **On** in a dark room → the flash fires. Self-timer **3s** → countdown, then the shot
 - [ ] Take a photo with the phone sideways → it's upright in Memories
+- [ ] Allow location → take a photo → the stamp shows `MM-DD-YYYY  HH:mm` and your city, and the photo screen shows the city next to the time
+- [ ] Settings → Memlock → Location → Never → take a photo → the stamp shows only the date and time
+- [ ] Profile → turn off **Date & time stamp** → the next photo has no stamp, and older photos keep theirs
 - [ ] Deny camera access (Settings → Memlock → Camera off) → the camera tab shows the card with **Open Settings**
 - [ ] Memories → **+** with an old photo → the date picker shows its original date → it lands on that day
 - [ ] Pinch in Memories → Days → Weeks → Months → Years, and back. Tap a month or day → it jumps there

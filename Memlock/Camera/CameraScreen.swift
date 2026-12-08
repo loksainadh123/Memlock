@@ -8,6 +8,8 @@ struct CameraScreen: View {
     var showMemories: () -> Void
 
     @Environment(CameraModel.self) private var camera
+    @Environment(LocationService.self) private var location
+    @AppStorage(Prefs.stampPhotos) private var stampEnabled = true
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -66,14 +68,25 @@ struct CameraScreen: View {
         .sensoryFeedback(.impact(weight: .medium), trigger: shutterTaps)
         .sensoryFeedback(.selection, trigger: flipTurns)
         .task { await camera.start() }
-        .onDisappear { camera.stop() }
+        .onDisappear {
+            camera.stop()
+            if draft == nil { location.stop() }
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
-            case .active where draft == nil: Task { await camera.start() }
-            case .background: camera.stop()
+            case .active where draft == nil:
+                Task { await camera.start() }
+                startLocationIfNeeded()
+            case .background:
+                camera.stop()
+                location.stop()
             default: break
             }
         }
+        // Ask for location once the camera works (so the two prompts don't pile up),
+        // and only if the stamp is on, since that's the only thing location is used for.
+        .onChange(of: camera.status, initial: true) { startLocationIfNeeded() }
+        .onChange(of: stampEnabled) { startLocationIfNeeded() }
         .fullScreenCover(item: $draft, onDismiss: { Task { await camera.start() } }) { draft in
             ReviewView(draft: draft) {
                 withAnimation(.spring) { showSavedToast = true }
@@ -305,8 +318,17 @@ struct CameraScreen: View {
             withAnimation(.easeOut(duration: 0.08)) { showFlash = true }
             withAnimation(.easeIn(duration: 0.3).delay(0.08)) { showFlash = false }
             camera.stop()   // Turn the camera (and its green dot) off while reviewing.
-            draft = PhotoDraft(image: image, date: .now, isImported: false)
+            draft = PhotoDraft(image: image, date: .now, isImported: false, place: location.currentCity)
         }
+    }
+
+    private func startLocationIfNeeded() {
+        guard stampEnabled, camera.status == .ready else {
+            location.stop()
+            return
+        }
+        location.requestAccessIfNeeded()
+        location.start()
     }
 }
 

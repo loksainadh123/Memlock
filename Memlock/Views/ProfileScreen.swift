@@ -1,16 +1,19 @@
 import SwiftUI
+import CoreLocation
 import SwiftData
 
 /// Your stats and settings: streak, reminders, app lock and privacy.
 struct ProfileScreen: View {
     @Environment(\.openURL) private var openURL
     @Environment(AppLock.self) private var appLock
+    @Environment(LocationService.self) private var location
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Memory.createdAt, order: .reverse) private var memories: [Memory]
 
     @AppStorage(Prefs.remindersEnabled) private var remindersEnabled = false
     @AppStorage(Prefs.reminderStartHour) private var startHour = Prefs.defaultStartHour
     @AppStorage(Prefs.reminderEndHour) private var endHour = Prefs.defaultEndHour
+    @AppStorage(Prefs.stampPhotos) private var stampEnabled = true
 
     @State private var notificationsDenied = false
     @State private var pendingReminders: [Date] = []
@@ -27,6 +30,7 @@ struct ProfileScreen: View {
             }
             remindersSection
             if notificationsDenied { notificationsDeniedSection }
+            stampSection
             lockSection
             privacySection
             #if DEBUG
@@ -88,6 +92,43 @@ struct ProfileScreen: View {
         .listRowBackground(Theme.card)
     }
 
+    private var stampSection: some View {
+        Section {
+            Toggle("Date & time stamp", isOn: $stampEnabled)
+            if stampEnabled {
+                HStack {
+                    Text("Add city")
+                    Spacer()
+                    locationControl
+                }
+            }
+        } header: {
+            SectionTitle("Photo Stamp")
+        } footer: {
+            Text(stampEnabled
+                 ? "New photos get the date (MM-DD-YYYY), the time (24-hour) and, with location on, the city. Photos you've already saved don't change."
+                 : "New photos are saved without a stamp. Photos you've already saved don't change.")
+        }
+        .listRowBackground(Theme.card)
+    }
+
+    @ViewBuilder
+    private var locationControl: some View {
+        switch location.authorization {
+        case .authorizedWhenInUse, .authorizedAlways:
+            Text(location.currentCity ?? "On")
+                .foregroundStyle(Theme.muted)
+        case .notDetermined:
+            Button("Allow") { location.requestAccessIfNeeded() }
+                .foregroundStyle(Theme.accent)
+        default:
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            .foregroundStyle(Theme.accent)
+        }
+    }
+
     private var lockSection: some View {
         Section {
             Toggle("Lock with \(appLock.methodName)", isOn: lockBinding)
@@ -105,7 +146,7 @@ struct ProfileScreen: View {
     private var privacySection: some View {
         Section {
             Label {
-                Text("Your photos and captions are stored only on this iPhone. Memlock has no accounts, no ads and no analytics, and photos are never uploaded anywhere.")
+                Text("Your photos, captions and stamp cities are stored only on this iPhone. Exact locations are never saved. Memlock has no accounts, no ads and no analytics, and photos are never uploaded anywhere.")
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
             } icon: {

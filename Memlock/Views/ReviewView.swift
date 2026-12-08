@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import CoreLocation
 
 /// A photo waiting to be saved: from the camera or imported from the library.
 struct PhotoDraft: Identifiable {
@@ -7,6 +8,10 @@ struct PhotoDraft: Identifiable {
     let image: UIImage
     var date: Date
     let isImported: Bool
+    /// City for the stamp, e.g. "Boston, MA". Filled in later if it isn't known yet.
+    var place: String? = nil
+    /// GPS position read from an imported photo, used only to look up `place`.
+    var sourceLocation: CLLocation? = nil
 }
 
 /// Shown right after taking (or importing) a photo: preview, optional caption, Save.
@@ -17,12 +22,16 @@ struct ReviewView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(LocationService.self) private var location
+    @AppStorage(Prefs.stampPhotos) private var stampEnabled = true
 
     @State private var draft: PhotoDraft
     @State private var caption = ""
     @State private var isSaving = false
     @State private var confirmDiscard = false
     @State private var saveFailed = false
+    /// The photo with its stamp drawn on, exactly as it will be saved.
+    @State private var stampedPreview: UIImage?
     @FocusState private var captionFocused: Bool
 
     init(draft: PhotoDraft, onSaved: @escaping () -> Void = {}) {
@@ -35,10 +44,17 @@ struct ReviewView: View {
         return draft.date.formatted(.dateTime.month(.wide).day().year())
     }
 
+    /// The stamp for this photo, or nil if stamping is off.
+    /// Without location access only the date and time are shown.
+    private var stamp: PhotoStamp? {
+        guard stampEnabled else { return nil }
+        return PhotoStamp(date: draft.date, place: location.isAuthorized ? draft.place : nil)
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                Image(uiImage: draft.image)
+                Image(uiImage: stampedPreview ?? draft.image)
                     .resizable()
                     .scaledToFit()
                     .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
@@ -91,6 +107,28 @@ struct ReviewView: View {
         .alert("Couldn't save this photo", isPresented: $saveFailed) {
             Button("OK", role: .cancel) {}
         }
+        .task(id: stamp) {
+            guard let stamp else { stampedPreview = nil; return }
+            stampedPreview = await ImageProcessor.stampedPreview(draft.image, stamp: stamp)
+        }
+        .task { await fillInPlace() }
+        // A fresh camera photo may be taken a moment before the city is known.
+        .onChange(of: location.currentCity) { _, city in
+            if !draft.isImported, draft.place == nil { draft.place = city }
+        }
+    }
+
+    /// Camera photos use the phone's current city; imported photos use their own GPS data.
+    private func fillInPlace() async {
+        guard draft.place == nil, location.isAuthorized else { return }
+        if draft.isImported {
+            if let source = draft.sourceLocation {
+                draft.place = await LocationService.city(for: source)
+            }
+        } else {
+            location.start()
+            draft.place = location.currentCity
+        }
     }
 
     private var header: some View {
@@ -135,7 +173,7 @@ struct ReviewView: View {
         isSaving = true
         defer { isSaving = false }
 
-        guard let output = await ImageProcessor.process(draft.image) else {
+        guard let output = await ImageProcessor.process(draft.image, stamp: stamp) else {
             saveFailed = true
             return
         }
@@ -143,6 +181,7 @@ struct ReviewView: View {
         let memory = Memory(
             createdAt: draft.date,
             caption: caption.trimmingCharacters(in: .whitespacesAndNewlines),
+            placeName: location.isAuthorized ? (draft.place ?? "") : "",
             imageData: output.fullData,
             thumbnailData: output.thumbnailData
         )

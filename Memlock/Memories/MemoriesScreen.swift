@@ -220,7 +220,8 @@ struct MemoriesScreen: View {
         draft = PhotoDraft(
             image: image,
             date: ImageProcessor.captureDate(from: data) ?? .now,
-            isImported: true
+            isImported: true,
+            sourceLocation: ImageProcessor.captureLocation(from: data)
         )
     }
 }
